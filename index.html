@@ -3,272 +3,318 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>한글 자음 타자 연습하기</title>
-    <style>
-        
-        * {
-            box-sizing: border-box;
-        }
-
-        body {
-            min-height: 100vh;
-            margin: 0;
-
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            gap: 22px;
-
-            background-color: #f4f6f8;
-            font-family: Arial, sans-serif;
-        }
-
-        #message{
-            font-family: 'Franklin Gothic Medium', 'Arial Narrow', Arial, sans-serif;
-        }
-        #key0,
-        #key1,
-        #key2,
-        #key3,
-        #key4 {
-            width: 90px;
-            height: 90px;
-            margin: 0;
-
-            display: flex;
-            justify-content: center;
-            align-items: center;
-
-            background-color: white;
-            border: 2px solid #cccccc;
-            border-radius: 16px;
-
-            font-size: 36px;
-            font-weight: normal;
-
-            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
-
-            transition: 0.2s;
-        }
-
-        /* 현재 입력해야 하는 가운데 글자 */
-        #key2 {
-            width: 120px;
-            height: 120px;
-
-            border: 4px solid #222222;
-
-            font-size: 55px;
-            font-weight: bold;
-
-            transform: scale(1.05);
-            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
-        }
-
-        /* 가운데에서 조금 떨어진 글자 */
-        #key1,
-        #key3 {
-            opacity: 0.7;
-        }
-
-        /* 가장 바깥쪽 글자 */
-        #key0,
-        #key4 {
-            opacity: 0.4;
-            transform: scale(0.85);
-        }
-    </style>
+    <title>한글 타자 연습</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap">
+    <link rel="stylesheet" href="css/style.css">
+    <!-- 순서 중요: script.js가 앞의 세 파일을 씀 -->
+    <script defer src="js/data.js"></script>
+    <script defer src="js/records.js"></script>
+    <script defer src="js/texts.js"></script>
+    <script defer src="js/script.js"></script>
 </head>
-<body>
-    <p id="message">연습 중</p>
-    <p id="key0"></p>
-    <p id="key1"></p>
-    <p id="key2"></p>  
-    <p id="key3"></p>
-    <p id="key4"></p>
-    <button onclick="ready()">시작하기 (20초)</button>
-    <script>
-        const keylist = {
-            // 자음
-            'ㄱ': 'r',
-            'ㄲ': 'R',
-            'ㄴ': 's',
-            'ㄷ': 'e',
-            'ㄸ': 'E',
-            'ㄹ': 'f',
-            'ㅁ': 'a',
-            'ㅂ': 'q',
-            'ㅃ': 'Q',
-            'ㅅ': 't',
-            'ㅆ': 'T',
-            'ㅇ': 'd',
-            'ㅈ': 'w',
-            'ㅉ': 'W',
-            'ㅊ': 'c',
-            'ㅋ': 'z',
-            'ㅌ': 'x',
-            'ㅍ': 'v',
-            'ㅎ': 'g',
+<!-- data-screen: main(모드 선택) / practice(연습) 화면 전환. CSS가 둘 중 하나만 보여 줌 -->
+<body data-mode="consonants" data-screen="main">
 
-            // 기본 모음
-            'ㅏ': 'k',
-            'ㅐ': 'o',
-            'ㅒ': 'O',
-            'ㅑ': 'i',
-            'ㅓ': 'j',
-            'ㅔ': 'p',
-            'ㅖ': 'P',
-            'ㅕ': 'u',
-            'ㅗ': 'h',
-            'ㅛ': 'y',
-            'ㅜ': 'n',
-            'ㅠ': 'b',
-            'ㅡ': 'm',
-            'ㅣ': 'l',
+    <!-- 주요 콘텐츠: 두 화면 중 하나만 보임. 화면마다 큰 제목(h1)이 하나씩 있음 -->
+    <main>
 
-            // 이중모음
-            'ㅘ': 'hk',   // ㅗ + ㅏ
-            'ㅙ': 'ho',   // ㅗ + ㅐ
-            'ㅚ': 'hl',   // ㅗ + ㅣ
-            'ㅝ': 'nj',   // ㅜ + ㅓ
-            'ㅞ': 'np',   // ㅜ + ㅔ
-            'ㅟ': 'nl',   // ㅜ + ㅣ
-            'ㅢ': 'ml'    // ㅡ + ㅣ
-        };
+    <!-- ① 메인 화면: 모드 선택 -->
+    <section id="mainScreen" aria-labelledby="mainTitle">
+        <!-- 오른쪽 위 목록 버튼: 누르면 목록 패널(listPanel)이 나옴 -->
+        <button type="button" id="listButton" aria-label="목록" title="목록" aria-haspopup="dialog">
+            <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                <path d="M4 6h16M4 12h16M4 18h16"/>
+            </svg>
+        </button>
 
-        let inputcount = 0;
-        let errorcount = 0;
-        let inputText = '';
-        let cpm = 0;
-        let second = 3;
-        let key2 = document.getElementById('key2');
+        <h1 class="title" id="mainTitle">한글 타자 연습</h1>
+        <p class="subtitle">연습할 모드를 골라 주세요</p>
 
-        /**첫 실행 부분*/
-        for(i=0;i<=4;i++){
-            create4()
-            leftkey()   
-        }
-        create4()
-        
-        /**키 입력 시 이벤트 발생*/
-        document.addEventListener('keydown',checkkey);
-        /**쌍자음인지 이중 모음인지 검사*/
-        
+        <!-- 꾸밈용 키보드 그림 (기본 자리 글쇠는 .home으로 강조) -->
+        <div class="keyboard" aria-hidden="true">
+            <div class="keyRow">
+                <span>ㅂ</span><span>ㅈ</span><span>ㄷ</span><span>ㄱ</span><span>ㅅ</span><span>ㅛ</span><span>ㅕ</span><span>ㅑ</span><span>ㅐ</span><span>ㅔ</span>
+            </div>
+            <div class="keyRow">
+                <span class="home">ㅁ</span><span class="home">ㄴ</span><span class="home">ㅇ</span><span class="home">ㄹ</span><span>ㅎ</span><span>ㅗ</span><span class="home">ㅓ</span><span class="home">ㅏ</span><span class="home">ㅣ</span>
+            </div>
+            <div class="keyRow">
+                <span>ㅋ</span><span>ㅌ</span><span>ㅊ</span><span>ㅍ</span><span>ㅠ</span><span>ㅜ</span><span>ㅡ</span>
+            </div>
+            <div class="keyRow">
+                <span class="space">space</span>
+            </div>
+        </div>
 
+        <nav aria-label="연습 모드">
+            <ul id="modeMenu">
+                <li><button type="button" class="modeButton" id="mode-consonants" data-mode="consonants" aria-pressed="true">자리 연습<span class="modeBest" id="best-consonants">기록 없음</span></button></li>
+                <li><button type="button" class="modeButton" id="mode-words" data-mode="words" aria-pressed="false">낱말 연습<span class="modeBest" id="best-words">기록 없음</span></button></li>
+                <li><button type="button" class="modeButton" id="mode-sentences" data-mode="sentences" aria-pressed="false">긴글 연습<span class="modeBest" id="best-sentences">기록 없음</span></button></li>
+            </ul>
+        </nav>
+    </section>
 
+    <!-- ② 연습 화면: 왼쪽 기록판 + 가운데 연습 칸 -->
+    <section id="practiceScreen" aria-labelledby="modeTitle">
+        <div id="statsPanel">
+            <!-- tabindex="-1": 화면이 바뀔 때 script.js가 포커스를 여기로 옮김 -->
+            <h1 id="modeTitle" tabindex="-1">자리 연습</h1>
 
-        /**0. 입력 수 세기 1.오타수 측정(검사) 2. 타수계산 3. 왼쪽으로 이동. 검사 후 이동해야함 */
-        function checkkey(event){
-            
-            
-            
+            <!-- 긴글 연습에서만 보임: 칠 글을 고른 뒤 시작 버튼을 누름 -->
+            <div id="textPicker">
+                <label for="textSelect">연습할 글</label>
+                <select id="textSelect"></select>
+            </div>
 
-             /** Shift, Ctrl, Alt, Backspace 같은 키는 무시*/
-            if (event.key.length !== 1) {
-                return; 
-            }
+            <div class="statCard">
+                <p class="statLabel">걸린 시간</p>
+                <p class="statValue"><span id="statTime">0</span><span class="statUnit">초</span></p>
+            </div>
+            <div class="statCard">
+                <p class="statLabel">타수</p>
+                <p class="statValue"><span id="statCpm">0</span><span class="statUnit">타/분</span></p>
+            </div>
+            <div class="statCard">
+                <p class="statLabel">오타</p>
+                <p class="statValue"><span id="statError">0</span><span class="statUnit">개</span></p>
+            </div>
+            <div class="statCard">
+                <p class="statLabel">정확도</p>
+                <p class="statValue"><span id="statAccuracy">100</span><span class="statUnit">%</span></p>
+            </div>
+            <!-- 몇 개 쳤는지 / 모두 몇 개인지 -->
+            <div class="statCard">
+                <p class="statLabel">진행</p>
+                <p class="statValue"><span id="statDone">0</span><span class="statUnit">/ <span id="statGoal">40</span></span></p>
+            </div>
 
-            /**쳐야될 수가 남았으면 저장하고 리턴*/
-           inputText += event.key; 
-            if (keylist[key2.innerText].length !== inputText.length ){
-                return
-            }
+            <button type="button" id="backButton">← 처음으로</button>
+        </div>
 
-            /**0. 전체입력 수 세기*/
-            inputcount += 1;
-            
-            
+        <div id="practiceArea">
+            <!-- role="status": 시작·오타 안내가 바뀌면 화면 낭독기가 읽어 줌 -->
+            <p id="message" role="status">자리 연습 중</p>
 
-            /**1. 오타 수 세기*/
-            if (keylist[key2.innerText] !== inputText){
-                errorcount += 1;
-            }
+            <div id="keys">
+                <p id="key0"></p>
+                <p id="key1"></p>
+                <!-- 지금 칠 글자. aria-live: 바뀔 때마다 화면 낭독기가 읽어 줌 -->
+                <p id="key2" aria-live="polite"></p>
+                <p id="key3"></p>
+                <p id="key4"></p>
+            </div>
 
-            /**2. 타수 계산*/
-            cpm = (inputcount - errorcount)/20*60;
+            <!-- 낱말·긴글 모드에서만 보이는 입력창 (자리 모드에서는 CSS로 숨김) -->
+            <div id="inputArea">
+                <label for="typingInput">가운데 글을 한글로 치고 Enter나 스페이스를 누르세요</label>
+                <input type="text" id="typingInput" autocomplete="off" spellcheck="false" aria-describedby="key2" disabled>
+            </div>
 
-            /**3. 왼쪽으로 이동*/
-            
+            <button type="button" id="startButton">시작하기</button>
 
-            
-            
-            console.log('key 값:',keylist[key2.innerText]);
-            console.log('event.key:', inputText);
-            console.log('오타수:', errorcount);
-            console.log('타수: ',cpm);
-            console.log('길이: ',keylist[key2.innerText].length)
-            inputText = '';
-            leftkey()
-            create4()
-        }
+            <!-- 다음에 칠 글쇠를 주황색으로 알려 줌. data-code는 실제 키보드 글쇠 이름(event.code) -->
+            <div id="keyboardDock">
+                <!-- 누르면 키보드가 아래로 내려가고, 다시 누르면 올라옴 -->
+                <button type="button" id="keyboardToggle" aria-label="키보드 숨기기" title="키보드 숨기기">
+                    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="2" y="5" width="20" height="14" rx="3"/>
+                        <path d="M6 9.5h.01M10 9.5h.01M14 9.5h.01M18 9.5h.01M6 12.5h.01M10 12.5h.01M14 12.5h.01M18 12.5h.01M8 15.8h8"/>
+                    </svg>
+                </button>
+                <div class="keyboard" id="practiceKeyboard" aria-hidden="true">
+                    <div class="keyRow">
+                        <span data-code="KeyQ">ㅂ</span><span data-code="KeyW">ㅈ</span><span data-code="KeyE">ㄷ</span><span data-code="KeyR">ㄱ</span><span data-code="KeyT">ㅅ</span><span data-code="KeyY">ㅛ</span><span data-code="KeyU">ㅕ</span><span data-code="KeyI">ㅑ</span><span data-code="KeyO">ㅐ</span><span data-code="KeyP">ㅔ</span><span class="wide" data-code="Backspace">지우기</span>
+                    </div>
+                    <div class="keyRow">
+                        <span class="home" data-code="KeyA">ㅁ</span><span class="home" data-code="KeyS">ㄴ</span><span class="home" data-code="KeyD">ㅇ</span><span class="home" data-code="KeyF">ㄹ</span><span data-code="KeyG">ㅎ</span><span data-code="KeyH">ㅗ</span><span class="home" data-code="KeyJ">ㅓ</span><span class="home" data-code="KeyK">ㅏ</span><span class="home" data-code="KeyL">ㅣ</span><span class="wide" data-code="Enter">Enter</span>
+                    </div>
+                    <div class="keyRow">
+                        <span class="shift" data-code="ShiftLeft">Shift</span><span data-code="KeyZ">ㅋ</span><span data-code="KeyX">ㅌ</span><span data-code="KeyC">ㅊ</span><span data-code="KeyV">ㅍ</span><span data-code="KeyB">ㅠ</span><span data-code="KeyN">ㅜ</span><span data-code="KeyM">ㅡ</span><span data-code="Comma">,</span><span data-code="Period">.</span><span class="shift" data-code="ShiftRight">Shift</span>
+                    </div>
+                    <div class="keyRow">
+                        <span class="space" data-code="Space">space</span>
+                    </div>
 
-        
+                </div>
+            </div>
+        </div>
+    </section>
 
-        /** 왼쪽으로 땡기는 함수*/
-        function leftkey() {
-            for (let i = 0; i < 4; i++) {
-                document.getElementById('key' + i).innerText =
-                    document.getElementById('key' + (i + 1)).innerText;
-            }
-        }
-        
+    </main>
 
-        /**4번키 만들기*/
-        function create4(){
-            const keys = Object.keys(keylist);
-            const randomIndex = Math.floor(Math.random() * keys.length);
-            const randomkey = keys[randomIndex];
+    <!-- ③ 결과 창: 연습이 끝나면 화면 위에 뜨는 창 (script.js의 showResult가 엶). Esc = 그만하기 -->
+    <dialog id="resultDialog" aria-labelledby="resultTitle">
+        <!-- 꾸밈 그림: 색종이와 웃는 글쇠 -->
+        <svg class="resultArt" viewBox="0 0 400 160" aria-hidden="true">
+            <g fill="#EF9F27">
+                <rect x="30" y="26" width="14" height="7" rx="2" transform="rotate(-25 37 29)"/>
+                <rect x="112" y="112" width="14" height="7" rx="2" transform="rotate(35 119 115)"/>
+                <rect x="300" y="22" width="14" height="7" rx="2" transform="rotate(30 307 25)"/>
+                <circle cx="352" cy="118" r="4"/>
+            </g>
+            <g fill="#7CCFB4">
+                <rect x="84" y="50" width="14" height="7" rx="2" transform="rotate(20 91 53)"/>
+                <rect x="346" y="62" width="14" height="7" rx="2" transform="rotate(-30 353 65)"/>
+                <circle cx="44" cy="92" r="4"/>
+                <circle cx="274" cy="54" r="4"/>
+            </g>
+            <g fill="#F2A48F">
+                <rect x="52" y="126" width="14" height="7" rx="2" transform="rotate(-40 59 129)"/>
+                <rect x="288" y="100" width="14" height="7" rx="2" transform="rotate(15 295 103)"/>
+                <circle cx="124" cy="24" r="4"/>
+            </g>
+            <rect x="152" y="38" width="96" height="100" rx="22" fill="#BA7517"/>
+            <rect x="152" y="28" width="96" height="98" rx="22" fill="#EF9F27"/>
+            <rect x="162" y="34" width="76" height="76" rx="16" fill="#FAEEDA"/>
+            <circle cx="186" cy="66" r="5" fill="#633806"/>
+            <circle cx="214" cy="66" r="5" fill="#633806"/>
+            <path d="M184 82 Q200 98 216 82" fill="none" stroke="#633806" stroke-width="5" stroke-linecap="round"/>
+        </svg>
 
-            document.getElementById('key4').innerText = randomkey;
-        }
+        <h2 id="resultTitle"><span id="resultMode">자리 연습</span> <strong>완료!</strong></h2>
+        <!-- 신기록인지, 최고 기록까지 얼마나 남았는지 -->
+        <p id="resultRecord"></p>
 
-        function ready() {
-            let p = document.createElement('p');
-            
-            if (second === 3 ){
-                document.getElementsByTagName('button')[0].replaceWith(p);
-                
-            }
-            document.getElementsByTagName('p')[6].innerText = second + '초 후 시작';
-            second -= 1;
-            
+        <div class="resultRow">
+            <p class="resultLabel">타수(타/분)</p>
+            <p class="resultNumber"><span id="resultCpm">0</span>타</p>
+            <div class="resultBar"><div id="resultCpmBar"></div></div>
+        </div>
+        <div class="resultRow">
+            <p class="resultLabel">정확도(%) · 오타 <span id="resultError">0</span>개</p>
+            <p class="resultNumber"><span id="resultAccuracy">100</span>%</p>
+            <div class="resultBar"><div id="resultAccuracyBar"></div></div>
+        </div>
+        <div class="resultRow">
+            <p class="resultLabel">소요 시간</p>
+            <p class="resultNumber" id="resultTime">00:00:00</p>
+        </div>
 
-            if (second === -1){
-                timer();
-                return;
-            }
-            setTimeout(ready, 1000);
-        }
+        <!-- 이 모드의 최근 5판 타수 막대 (records.js의 renderRecentRecords가 채움) -->
+        <section id="recentRecords" aria-labelledby="recentTitle">
+            <h3 id="recentTitle">최근 기록 (타/분)</h3>
+            <ol id="recentList"></ol>
+        </section>
 
-        function timer(){
-            errorcount = 0;
-            inputcount = 0;
-            inputText = '';
-            cpm = 0;
+        <div class="resultButtons">
+            <button type="button" id="quitButton">그만하기</button>
+            <button type="button" id="retryButton" autofocus>다시 하기</button>
+        </div>
+    </dialog>
 
-            setTimeout(timerend,20000);
-            document.getElementById('message').innerText = '시작!';    
-            document.getElementsByTagName('p')[6].innerText ='시작!';       
-            document.body.style.backgroundColor = ' #f5b7b7';
-        }
+    <!-- ④ 목록 패널: 화면 오른쪽에 숨어 있다가 목록 버튼을 누르면 나옴.
+         closableDialog = 닫기 버튼, 바깥 클릭, Esc로 닫히는 창 (script.js의 connectDialogs) -->
+    <dialog id="listPanel" class="closableDialog" aria-labelledby="listTitle">
+        <div class="dialogContent">
+            <header class="dialogHeader">
+                <h2 id="listTitle">목록</h2>
+                <button type="button" class="closeButton" aria-label="목록 닫기" title="목록 닫기">
+                    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                        <path d="M6 6l12 12M18 6L6 18"/>
+                    </svg>
+                </button>
+            </header>
+            <!-- 기능을 더할 때는 여기에 <li><button>을 추가하고, 누르면 가운데 창을 엶 -->
+            <nav aria-label="목록">
+            <ul id="listMenu">
+                <li><button type="button" id="guideButton" aria-haspopup="dialog">안내서</button></li>
+                <li><button type="button" id="recordsButton" aria-haspopup="dialog">기록 보기</button></li>
+                <li><button type="button" id="importButton" aria-haspopup="dialog">긴 글 가져오기</button></li>
+            </ul>
+            </nav>
+        </div>
+    </dialog>
 
+    <!-- ⑤ 기록 창: 목록 패널에서 "기록 보기"를 누르면 가운데에 뜸. 닫으면 목록 패널로 돌아감 -->
+    <dialog id="recordsDialog" class="closableDialog centerDialog" aria-labelledby="recordsTitle">
+        <div class="dialogContent">
+            <header class="dialogHeader">
+                <h2 id="recordsTitle">내 기록</h2>
+                <button type="button" class="closeButton" aria-label="기록 닫기" title="기록 닫기">
+                    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                        <path d="M6 6l12 12M18 6L6 18"/>
+                    </svg>
+                </button>
+            </header>
+            <!-- 모드별 최고 기록과 최근 5판 (records.js의 renderRecordsDialog가 채움) -->
+            <div id="recordsList"></div>
+        </div>
+    </dialog>
 
-        function timerend(){
-            alert('오타' +  errorcount + '개  타수' + cpm + '  20초간 입력수 ' + inputcount);
-            errorcount = 0;
-            inputcount = 0;
-            inputText = '';
-            cpm = 0;
-            let button = document.createElement('button'); 
+    <!-- ⑥ 긴 글 가져오기 창: 글 넣기(importForm) → 나뉜 문장 확인(previewForm). 움직임은 texts.js에 있음 -->
+    <dialog id="importDialog" class="closableDialog centerDialog" aria-labelledby="importHeading">
+        <div class="dialogContent">
+            <header class="dialogHeader">
+                <h2 id="importHeading">긴 글 가져오기</h2>
+                <button type="button" class="closeButton" aria-label="가져오기 닫기" title="가져오기 닫기">
+                    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                        <path d="M6 6l12 12M18 6L6 18"/>
+                    </svg>
+                </button>
+            </header>
 
-            document.getElementById('message').innerText = '연습 중';       
-            document.body.style.backgroundColor = ' white';                
-            document.getElementsByTagName('p')[6].replaceWith(button);            
-            button.innerText = '시작하기 (20초)';
-            button.onclick = ready;
-            second = 3;
-        }
- 
-    </script>
+            <!-- 1단계: 제목과 글 넣기 -->
+            <!-- novalidate: 브라우저 기본 말풍선 대신 importMessage에 고치는 방법까지 적어 줌 -->
+            <form id="importForm" class="importStep" novalidate>
+                <p class="requiredNote"><span aria-hidden="true">*</span> 표시는 꼭 써야 해요</p>
+                <label for="importTitle">제목 (비우면 첫 문장으로 정해요)</label>
+                <input type="text" id="importTitle" maxlength="20" autocomplete="off">
+                <label for="importText">가져올 글 <span class="requiredMark" aria-hidden="true">*</span></label>
+                <textarea id="importText" rows="8" spellcheck="false" required aria-describedby="importMessage" placeholder="연습하고 싶은 글을 붙여 넣으세요"></textarea>
+                <div class="importButtons">
+                    <button type="submit" class="mainButton">다듬기</button>
+                </div>
+            </form>
+
+            <!-- 2단계: 나뉜 문장을 확인하고 저장 -->
+            <form id="previewForm" class="importStep" novalidate hidden>
+                <label for="previewText">한 줄이 한 문장이에요. 이상하게 나뉜 곳은 고쳐 주세요. (26글자가 넘는 줄은 저장할 때 나뉘어요) <span class="requiredMark" aria-hidden="true">*</span></label>
+                <textarea id="previewText" rows="11" spellcheck="false" required aria-describedby="importMessage"></textarea>
+                <div class="importButtons">
+                    <button type="button" id="importBackButton">뒤로</button>
+                    <button type="submit" class="mainButton">저장하기</button>
+                </div>
+            </form>
+
+            <!-- 안내 글. role="status"라서 바뀌면 화면 낭독기가 읽어 줌 -->
+            <p id="importMessage" role="status"></p>
+
+            <!-- 지금까지 가져온 글 (texts.js의 renderMyTexts가 채움) -->
+            <section id="myTexts" aria-labelledby="myTextsTitle" hidden>
+                <h3 id="myTextsTitle">가져온 글</h3>
+                <ul id="myTextList"></ul>
+            </section>
+        </div>
+    </dialog>
+
+    <!-- ⑦ 안내서 창: 읽기만 하는 글. 정확도 숫자(span)는 data.js의 설정값으로 채움 (script.js의 openGuideDialog) -->
+    <dialog id="guideDialog" class="closableDialog centerDialog" aria-labelledby="guideTitle">
+        <div class="dialogContent">
+            <header class="dialogHeader">
+                <h2 id="guideTitle">안내서</h2>
+                <button type="button" class="closeButton" aria-label="안내서 닫기" title="안내서 닫기">
+                    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                        <path d="M6 6l12 12M18 6L6 18"/>
+                    </svg>
+                </button>
+            </header>
+
+            <section class="guideSection" aria-labelledby="guideRules">
+                <h3 id="guideRules">이 프로그램은 이렇게 써요</h3>
+                <dl class="guideCard">
+                    <dt>최고 기록</dt>
+                    <dd><strong>정확도가 <span id="guideAccuracy"></span>% 이상</strong>이어야 최고 기록이 돼요. 그보다 낮으면 최근 기록에만 남아요.</dd>
+                    <dt>연습 방법</dt>
+                    <dd class="guideTip"><strong>속도보다 정확도가 먼저예요</strong>틀리지 않는 속도로 천천히 쳐요. 손이 자리를 외우면 속도는 따라와요.</dd>
+                    <dt>연습 방법</dt>
+                    <dd class="guideTip"><strong>짧게, 자주 해요</strong>한 번에 오래 하기보다 매일 10분씩 하는 게 좋아요. 손이 아프면 쉬어요.</dd>
+                </dl>
+            </section>
+        </div>
+    </dialog>
+
 </body>
 </html>

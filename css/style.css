@@ -1,0 +1,1253 @@
+/*
+ * 순서
+ *   1. 색과 기본       2. 화면 전환         3. 메인 화면
+ *   4. 기록판          5. 글자 칸 5개       6. 입력창과 시작 버튼
+ *   7. 긴글 모드       8. 연습 키보드       9. 결과 창
+ *  10. 기록 패널     11. 포커스 표시      12. 좁은·낮은 화면
+ *
+ * 모드마다 모양이 다른 곳은 body의 data-mode 값(consonants / words / sentences)으로 고름
+ * 높이를 vh로 잡은 곳은 화면이 낮아도 스크롤 없이 들어가게 하려는 것
+ */
+
+/* ==================== 1. 색과 기본 ==================== */
+:root {
+    --bg: #FFF9EF;          /* 화면 배경 (크림색) */
+    --panel: #F1EFE8;       /* 기록판·키보드 판 (연회색) */
+    --card: #FFFFFF;        /* 하얀 박스 */
+    --line: #D3D1C7;        /* 테두리 */
+    --accent: #EF9F27;      /* 주황 (강조) */
+    --accent-light: #FAEEDA;/* 연한 주황 (현재 글자 배경) */
+    --accent-dark: #935609; /* 진한 주황 (제목). 모든 배경에서 명도 대비 5:1 이상 */
+    --accent-text: #854F0B; /* 주황 버튼 글자 */
+    --text: #2C2C2A;        /* 기본 글자 */
+    --text-sub: #5F5E5A;    /* 흐린 글자 */
+    --focus: #1a5fb4;       /* 키보드 포커스 표시 */
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    min-height: 100vh;
+    margin: 0;
+
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: 'Noto Sans KR', Arial, sans-serif;
+
+    transition: background-color 0.3s;
+}
+
+/* 연습 중에는 배경을 살짝 주황빛으로 (script.js가 playing 클래스를 붙임) */
+body.playing {
+    background-color: var(--accent-light);
+}
+
+/* ==================== 2. 화면 전환 ==================== */
+#mainScreen,
+#practiceScreen {
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+    display: flex;
+}
+
+/* data-screen 값에 맞는 화면만 보여 줌 */
+body[data-screen="main"] #practiceScreen,
+body[data-screen="practice"] #mainScreen {
+    display: none;
+}
+
+/* ==================== 3. 메인 화면 ==================== */
+#mainScreen {
+    padding: 3vh 20px;
+
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 3.5vh;
+}
+
+.title {
+    margin: 0;
+    color: var(--accent-dark);
+    font-size: 56px;
+    font-weight: 700;
+    text-align: center;
+}
+
+.subtitle {
+    margin: -2.5vh 0 0;
+    color: var(--text-sub);
+    font-size: 18px;
+}
+
+/* 키보드 그림 (연습 화면 키보드도 이 모양을 같이 씀) */
+.keyboard {
+    --key: min(64px, calc((100vw - 200px) / 10), 7vh);   /* 글쇠 크기: 화면 폭과 높이에 맞춰 줄어듦 */
+
+    max-width: 100%;
+    padding: 3vh 40px;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+
+    background-color: var(--panel);
+    border-radius: 32px;
+}
+
+.keyRow {
+    display: flex;
+    gap: 10px;
+}
+
+.keyRow span {
+    width: var(--key);
+    height: var(--key);
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    background-color: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    box-shadow: 0 4px 0 var(--line);
+
+    color: #5F5E5A;
+    font-size: 22px;
+    font-weight: 500;
+}
+
+/* 기본 자리 글쇠 강조 */
+.keyRow .home {
+    background-color: var(--accent-light);
+    border-color: var(--accent);
+}
+
+.keyRow .space {
+    width: calc(var(--key) * 5.5);
+    height: calc(var(--key) * 0.85);
+    color: var(--text-sub);
+    font-size: 16px;
+    font-weight: 400;
+}
+
+#modeMenu {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 24px;
+}
+
+.modeButton {
+    width: 200px;
+    height: 76px;
+
+    background-color: var(--card);
+    border: 2px solid var(--accent);
+    border-radius: 14px;
+
+    color: var(--accent-text);
+    font-family: inherit;
+    font-size: 20px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.modeButton:hover {
+    background-color: var(--accent-light);
+}
+
+.modeButton:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* 모드별 최고 타수 */
+.modeBest {
+    display: block;
+    margin-top: 2px;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+/* ==================== 4. 기록판 ==================== */
+#statsPanel {
+    width: 244px;
+    flex-shrink: 0;
+    padding: 4vh 32px;
+    overflow-y: auto;   /* 아주 낮은 화면에서만 안쪽이 스크롤 */
+
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+
+    background-color: var(--panel);
+}
+
+#modeTitle {
+    margin: 0 0 4px;
+    color: var(--accent-dark);
+    font-size: 28px;
+    font-weight: 700;
+}
+
+/* 글 고르기: 긴글 모드에서만 보임 */
+#textPicker {
+    display: none;
+    flex-direction: column;
+    gap: 8px;
+}
+
+body[data-mode="sentences"] #textPicker {
+    display: flex;
+}
+
+#textPicker label {
+    color: var(--text-sub);
+    font-size: 14px;
+}
+
+#textSelect {
+    height: 40px;
+    padding: 0 10px;
+    background-color: var(--card);
+    border: 2px solid var(--line);
+    border-radius: 10px;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 15px;
+}
+
+#textSelect:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* 기록 카드: 왼쪽 이름 · 오른쪽 숫자 */
+.statCard {
+    height: 50px;
+    padding: 0 20px;
+
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+
+    background-color: var(--card);
+    border-radius: 14px;
+}
+
+.statCard p {
+    margin: 0;
+}
+
+.statLabel {
+    color: var(--text-sub);
+    font-size: 13px;
+}
+
+.statValue {
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.statUnit {
+    margin-left: 6px;
+    color: var(--text-sub);
+    font-size: 12px;
+    font-weight: 400;
+}
+
+#backButton {
+    height: 64px;
+
+    background-color: var(--card);
+    border: 2px solid #B4B2A9;
+    border-radius: 14px;
+
+    color: var(--accent-text);
+    font-family: inherit;
+    font-size: 20px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+/* ==================== 5. 글자 칸 5개 ==================== */
+
+/* 기록판을 뺀 나머지 폭을 모두 채워서 글과 키보드가 한가운데에 옴 */
+#practiceArea {
+    flex: 1;
+    min-width: 0;
+    padding: 2vh 20px;
+
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 2vh;
+}
+
+#message {
+    margin: 0;
+    color: var(--text-sub);
+    font-size: 22px;
+    font-weight: 500;
+}
+
+#keys {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+#key0,
+#key1,
+#key2,
+#key3,
+#key4 {
+    width: 110px;
+    height: 124px;
+    margin: 0;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    background-color: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+
+    color: var(--text-sub);
+    font-size: 44px;
+    font-weight: 500;
+
+    transition: 0.2s;
+}
+
+/* 지금 쳐야 하는 가운데 칸 */
+#key2 {
+    width: 150px;
+    height: 170px;
+
+    background-color: var(--accent-light);
+    border: 3px solid var(--accent);
+
+    color: #633806;
+    font-size: 72px;
+    font-weight: 700;
+}
+
+/* 더 흐리면 글자의 명도 대비가 4.5:1보다 낮아짐 */
+#key0,
+#key4 {
+    opacity: 0.9;
+}
+
+/* 낱말 모드: 낱말이 길어도 들어가게 칸 너비를 글자에 맞춤 */
+body[data-mode="words"] #key0,
+body[data-mode="words"] #key1,
+body[data-mode="words"] #key2,
+body[data-mode="words"] #key3,
+body[data-mode="words"] #key4 {
+    width: auto;
+    min-width: 110px;
+    padding: 0 20px;
+    font-size: 30px;
+}
+
+body[data-mode="words"] #key2 {
+    min-width: 150px;
+    font-size: 44px;
+}
+
+/* ==================== 6. 입력창과 시작 버튼 ==================== */
+#inputArea {
+    text-align: center;
+}
+
+/* 자리 모드는 글쇠를 바로 누르므로 입력창이 필요 없음 */
+body[data-mode="consonants"] #inputArea {
+    display: none;
+}
+
+#inputArea label {
+    display: block;
+    margin-bottom: 8px;
+    color: var(--text-sub);
+    font-size: 16px;
+}
+
+/* 밑줄은 테두리가 아니라 배경 그림 → 바닥에서 10px 위에 원하는 길이로 그릴 수 있음 */
+#typingInput {
+    width: min(90vw, 420px);
+    padding: 12px 16px;
+
+    background-color: var(--card);
+    background-image: linear-gradient(#000, #000);
+    background-repeat: no-repeat;
+    background-size: 85% 2px;
+    background-position: center bottom 10px;
+    border: none;
+    border-radius: 14px;
+
+    font-family: inherit;
+    font-size: 24px;
+    text-align: center;
+}
+
+/* 치는 중에는 밑줄을 조금 굵게 (파란 포커스 테두리는 11번 구역) */
+#typingInput:focus {
+    background-size: 85% 3px;
+}
+
+/* 칠 수 없을 때는 연회색 밑줄 */
+#typingInput:disabled {
+    background-image: linear-gradient(var(--line), var(--line));
+    cursor: not-allowed;
+}
+
+#startButton {
+    margin: 0;
+    padding: min(18px, 2vh) 48px;
+
+    background-color: var(--accent);
+    border: none;
+    border-radius: 16px;
+
+    color: #412402;
+    font-family: inherit;
+    font-size: 22px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+#startButton:hover {
+    background-color: var(--accent-dark);
+    color: white;
+}
+
+/* 카운트다운부터 연습이 끝날 때까지 */
+#startButton:disabled {
+    background-color: var(--card);
+    border: 2px solid var(--accent);
+    color: var(--text-sub);
+    cursor: not-allowed;
+}
+
+/* ==================== 7. 긴글 모드 ==================== */
+
+/* 문장 칸 5개와 입력창의 폭. 400px = 기록판과 여백, 52px = 글자 두 개 */
+body[data-mode="sentences"] {
+    --sentence-width: calc(min(100vw - 400px, 760px) - 52px);
+}
+
+/* 칸을 위에서 아래로 쌓음 */
+body[data-mode="sentences"] #keys {
+    flex-direction: column;
+    gap: 1.2vh;
+}
+
+body[data-mode="sentences"] #key0,
+body[data-mode="sentences"] #key1,
+body[data-mode="sentences"] #key2,
+body[data-mode="sentences"] #key3,
+body[data-mode="sentences"] #key4 {
+    width: var(--sentence-width);
+    height: auto;
+    min-height: min(52px, 6vh);
+    padding: 1vh 20px;
+    font-size: 20px;
+    text-align: center;
+}
+
+/* 이미 친 문장(위 두 칸)은 하얀 바탕을 빼서 구분함. 글자를 흐리게 하면 읽기 어려움 */
+body[data-mode="sentences"] #key0,
+body[data-mode="sentences"] #key1 {
+    opacity: 1;
+    background-color: transparent;
+}
+
+body[data-mode="sentences"] #key2 {
+    min-height: min(72px, 8.5vh);
+}
+
+/* 지금 문장과 입력창의 글자 모양을 똑같이 해서 위아래로 줄이 맞게 함 */
+body[data-mode="sentences"] #key2,
+body[data-mode="sentences"] #typingInput {
+    font-size: 26px;
+    font-weight: 500;
+    letter-spacing: 0;
+}
+
+/* --text-start(글자 시작점)와 --line-width(밑줄 길이)는 script.js의 fitUnderline이 재서 넣음 */
+body[data-mode="sentences"] #typingInput {
+    width: var(--sentence-width);
+    padding-left: var(--text-start, 23px);
+    padding-right: 23px;
+    background-size: var(--line-width, 85%) 2px;
+    background-position: left var(--text-start, 23px) bottom 10px;
+    text-align: left;
+}
+
+/* 긴글에서 틀리게 친 글자 (script.js의 markWrongChars가 붙임)
+   색만으로는 구분이 어려운 사람도 있어서 물결 밑줄을 같이 그음. 빨강은 흰 바탕에서 명도 대비 5.6:1 */
+.wrongChar {
+    color: #C62828;
+    text-decoration: underline wavy #C62828;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 5px;
+}
+
+body[data-mode="sentences"] #typingInput:focus {
+    background-size: var(--line-width, 85%) 3px;
+}
+
+/* 안내 글은 화면에서만 숨기고 화면 낭독기는 읽게 둠 */
+body[data-mode="sentences"] #inputArea label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+/* 글이 없는 칸은 자리만 남기고 투명하게 (모든 모드)
+   visibility: hidden을 쓰면 innerText가 ''로 읽혀서 글자를 옮길 때 사라짐 */
+#keys p:empty {
+    opacity: 0;
+}
+
+/* ==================== 8. 연습 키보드 ==================== */
+
+/* 접으면 묶음이 통째로 내려가고 버튼만 화면 아래에 남음
+   내려갈 거리(--drop)는 script.js의 fitKeyboardDrop이 재서 넣음 */
+#keyboardDock {
+    position: relative;
+    max-width: 100%;
+    transition: transform 0.35s ease;
+}
+
+#keyboardDock.closed {
+    transform: translateY(var(--drop, 0));
+}
+
+#keyboardToggle {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 8px);
+    width: 40px;
+    height: 32px;
+    padding: 0;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    background-color: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    color: var(--accent-text);
+    cursor: pointer;
+}
+
+#keyboardToggle:hover {
+    background-color: var(--accent-light);
+    border-color: var(--accent);
+}
+
+/* 메인 화면 키보드보다 작게. 간격과 여백도 글쇠 크기(--key)에 비례 */
+#practiceKeyboard {
+    --key: min(48px, calc((100vw - 420px) / 14), 5.6vh);
+    padding: calc(var(--key) * 0.406) calc(var(--key) * 1.42);
+    gap: calc(var(--key) * 0.125);
+    border-radius: 20px;
+}
+
+#practiceKeyboard .keyRow {
+    gap: calc(var(--key) * 0.125);
+}
+
+#practiceKeyboard .keyRow span {
+    border-radius: 8px;
+    box-shadow: 0 2px 0 var(--line);
+    font-size: 16px;
+    transition: background-color 0.1s;
+}
+
+#practiceKeyboard .keyRow .wide,
+#practiceKeyboard .keyRow .shift,
+#practiceKeyboard .keyRow .space {
+    font-size: 13px;
+}
+
+#practiceKeyboard .keyRow .wide {
+    width: calc(var(--key) * 1.6);
+}
+
+/* 셋째 줄 폭이 첫째 줄과 같아지는 크기 */
+#practiceKeyboard .keyRow .shift {
+    width: calc(var(--key) * 1.3);
+}
+
+/* 다음에 칠 글쇠만 주황색이 되도록, 기본 자리 강조는 끔 */
+#practiceKeyboard .keyRow .home {
+    background-color: var(--card);
+    border-color: var(--line);
+}
+
+#practiceKeyboard .keyRow .next {
+    background-color: var(--accent);
+    border-color: var(--accent-dark);
+    box-shadow: 0 2px 0 var(--accent-dark);
+    color: #412402;
+    font-weight: 700;
+    /* 색을 구분하기 어려워도 알 수 있게 굵은 테두리도 같이 줌 */
+    outline: 3px solid #412402;
+    outline-offset: -3px;
+}
+
+/* 지금 누르고 있는 글쇠 */
+#practiceKeyboard .keyRow .pressed {
+    transform: translateY(2px);
+    box-shadow: none;
+    border-color: var(--accent-dark);
+}
+
+/* ==================== 9. 결과 창 ==================== */
+#resultDialog {
+    width: min(480px, calc(100vw - 32px));
+    max-height: calc(100vh - 32px);
+    padding: 24px 36px 32px;
+    overflow-y: auto;
+
+    background-color: var(--card);
+    border: none;
+    border-radius: 24px;
+    color: var(--text);
+}
+
+#resultDialog::backdrop {
+    background-color: rgba(44, 44, 42, 0.5);
+}
+
+.resultArt {
+    display: block;
+    width: 100%;
+}
+
+#resultTitle {
+    margin: 12px 0 8px;
+    font-size: 30px;
+    font-weight: 500;
+    text-align: center;
+}
+
+#resultTitle strong {
+    color: var(--accent-dark);
+}
+
+/* 최고 기록 안내. 신기록이면 주황 배지 */
+#resultRecord {
+    width: fit-content;
+    margin: 0 auto 18px;
+    padding: 4px 14px;
+    border-radius: 999px;
+    color: var(--accent-text);
+    font-size: 15px;
+    font-weight: 500;
+}
+
+#resultRecord.newBest {
+    background-color: var(--accent);
+    color: #412402;
+    font-weight: 700;
+}
+
+/* 왼쪽 이름 · 오른쪽 숫자, 그 아래 막대 */
+.resultRow {
+    margin-bottom: 18px;
+
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 6px;
+}
+
+.resultRow p {
+    margin: 0;
+}
+
+.resultLabel {
+    font-size: 15px;
+}
+
+.resultNumber {
+    color: var(--accent-dark);
+    font-size: 24px;
+    font-weight: 700;
+}
+
+.resultBar {
+    width: 100%;
+    height: 10px;
+    overflow: hidden;
+    background-color: var(--panel);
+    border-radius: 5px;
+}
+
+.resultBar div {
+    height: 100%;
+    background-color: var(--accent);
+    border-radius: 5px;
+}
+
+/* 최근 기록 막대 */
+#recentTitle {
+    margin: 0 0 8px;
+    font-size: 15px;
+    font-weight: 400;
+}
+
+#recentList {
+    height: 84px;
+    margin: 0;
+    padding: 0;
+
+    display: flex;
+    align-items: flex-end;
+    gap: 12px;
+
+    list-style: none;
+}
+
+#recentList li {
+    flex: 1;
+    max-width: 72px;
+    font-size: 13px;
+    text-align: center;
+}
+
+/* 막대 높이는 records.js가 준 --ratio(0~1)에 비례 */
+#recentList li::after {
+    content: '';
+    display: block;
+    height: calc(60px * var(--ratio));
+    margin-top: 4px;
+    background-color: #F3CE93;
+    border-radius: 6px 6px 0 0;
+}
+
+/* 맨 오른쪽 = 가장 최근 판 */
+#recentList li:last-child {
+    font-weight: 700;
+}
+
+#recentList li:last-child::after {
+    background-color: var(--accent);
+}
+
+.resultButtons {
+    margin-top: 28px;
+    display: flex;
+    gap: 12px;
+}
+
+.resultButtons button {
+    flex: 1;
+    height: 52px;
+
+    background-color: var(--card);
+    border: 2px solid var(--accent);
+    border-radius: 14px;
+
+    color: var(--accent-text);
+    font-family: inherit;
+    font-size: 17px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.resultButtons #retryButton {
+    background-color: var(--accent);
+    color: #412402;
+}
+
+/* ==================== 10. 목록 패널과 가운데 창 ==================== */
+#listButton {
+    position: absolute;
+    top: 24px;
+    right: 24px;
+}
+
+#listButton,
+.closeButton {
+    width: 48px;
+    height: 48px;
+    padding: 0;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    background-color: var(--card);
+    border: 2px solid var(--accent);
+    border-radius: 14px;
+    color: var(--accent-text);
+    cursor: pointer;
+}
+
+#listButton:hover,
+.closeButton:hover {
+    background-color: var(--accent-light);
+}
+
+/* 닫혀 있을 때는 화면 오른쪽 바깥에 숨어 있음
+   display·overlay도 transition에 넣어야 닫힐 때 들어가는 움직임이 끝까지 보임 */
+#listPanel {
+    width: min(400px, 100vw);
+    max-width: none;
+    height: 100vh;
+    height: 100dvh;
+    max-height: none;
+    margin: 0 0 0 auto;
+    padding: 0;
+    overflow-y: auto;
+
+    background-color: var(--bg);
+    border: none;
+    color: var(--text);
+
+    transform: translateX(100%);
+    transition: transform 0.3s ease, display 0.3s allow-discrete, overlay 0.3s allow-discrete;
+}
+
+#listPanel[open] {
+    transform: translateX(0);
+}
+
+/* 열리는 순간의 출발 위치 */
+@starting-style {
+    #listPanel[open] {
+        transform: translateX(100%);
+    }
+}
+
+/* 목록 패널에서 항목을 누르면 가운데에 뜨는 작은 창. 새 기능의 창도 이 class를 쓰면 됨 */
+.centerDialog {
+    width: min(480px, calc(100vw - 32px));
+    max-height: calc(100vh - 32px);
+    padding: 0;
+    overflow-y: auto;
+
+    background-color: var(--bg);
+    border: none;
+    border-radius: 24px;
+    color: var(--text);
+}
+
+/* 창 스크롤바: 둥근 모서리에 잘리지 않게 위아래를 띄우고, 얇은 둥근 막대로 그림 */
+.centerDialog::-webkit-scrollbar,
+#resultDialog::-webkit-scrollbar {
+    width: 14px;
+}
+
+.centerDialog::-webkit-scrollbar-track,
+#resultDialog::-webkit-scrollbar-track {
+    margin: 24px 0;   /* 모서리 둥근 부분(24px)만큼 비워 둠 */
+    background: transparent;
+}
+
+.centerDialog::-webkit-scrollbar-thumb,
+#resultDialog::-webkit-scrollbar-thumb {
+    background-color: rgba(65, 36, 2, 0.35);
+    border: 4px solid transparent;   /* 창 끝에 붙지 않게 안쪽으로 띄움 */
+    background-clip: padding-box;
+    border-radius: 999px;
+}
+
+.closableDialog::backdrop {
+    background-color: rgba(44, 44, 42, 0.5);
+}
+
+/* 창을 꽉 채움 → 창 안쪽을 클릭했을 때 닫히지 않음 */
+.dialogContent {
+    min-height: 100%;
+    padding: 24px;
+}
+
+.dialogHeader {
+    margin-bottom: 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.dialogHeader h2 {
+    margin: 0;
+    color: var(--accent-dark);
+    font-size: 28px;
+    font-weight: 700;
+}
+
+#listMenu {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+#listMenu button {
+    width: 100%;
+    padding: 16px 20px;
+
+    background-color: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    color: var(--text);
+    font: inherit;
+    font-size: 18px;
+    font-weight: 700;
+    text-align: left;
+    cursor: pointer;
+}
+
+#listMenu button:hover {
+    background-color: var(--accent-light);
+    border-color: var(--accent);
+}
+
+#recordsList {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+/* 모드 하나: 왼쪽 이름 · 오른쪽 최고 타수, 그 아래 최근 기록 표 */
+.recordCard {
+    padding: 16px 20px;
+
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+
+    background-color: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+}
+
+.recordCard h3,
+.recordCard p {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 700;
+}
+
+.recordCard .recordBest {
+    color: var(--accent-text);
+}
+
+.recordCard table {
+    width: 100%;
+    margin-top: 12px;
+    border-collapse: collapse;
+    font-size: 14px;
+}
+
+.recordCard th,
+.recordCard td {
+    padding: 6px 0;
+    border-top: 1px solid var(--panel);
+    font-weight: 400;
+    text-align: right;
+}
+
+.recordCard th {
+    color: #5F5E5A;
+    font-size: 13px;
+}
+
+.recordCard th:first-child,
+.recordCard td:first-child {
+    text-align: left;
+}
+
+/* 긴 글 가져오기 창. 두 단계 중 하나는 hidden이라 보이지 않음 */
+.importStep:not([hidden]) {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.importStep label {
+    color: #5F5E5A;
+    font-size: 14px;
+}
+
+.importStep input,
+.importStep textarea {
+    width: 100%;
+    padding: 10px 12px;
+
+    background-color: var(--card);
+    border: 2px solid var(--line);
+    border-radius: 10px;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 15px;
+    line-height: 1.6;
+    resize: vertical;
+}
+
+.requiredNote {
+    margin: 0;
+    color: var(--text-sub);
+    font-size: 14px;
+}
+
+.requiredMark,
+.requiredNote span {
+    color: #B3261E;
+    font-weight: 700;
+}
+
+/* 잘못 넣은 칸. 색만 쓰지 않고 테두리를 굵게 하고, 글로도 알려 줌(importMessage) */
+.importStep [aria-invalid="true"] {
+    border: 3px solid #B3261E;
+}
+
+/* 한 줄 = 한 문장이 잘 보이게, 긴 줄도 접지 않고 옆으로 스크롤 */
+#previewText {
+    white-space: pre;
+}
+
+.importButtons {
+    margin-top: 8px;
+    display: flex;
+    gap: 12px;
+}
+
+.importButtons button {
+    flex: 1;
+    height: 48px;
+
+    background-color: var(--card);
+    border: 2px solid var(--accent);
+    border-radius: 14px;
+
+    color: var(--accent-text);
+    font-family: inherit;
+    font-size: 17px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.importButtons .mainButton {
+    background-color: var(--accent);
+    color: #412402;
+}
+
+#importMessage {
+    margin: 12px 0 0;
+    color: var(--accent-text);
+    font-size: 15px;
+    font-weight: 500;
+}
+
+#importMessage:empty {
+    display: none;
+}
+
+#myTextsTitle {
+    margin: 20px 0 8px;
+    font-size: 16px;
+}
+
+#myTextList {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+#myTextList li {
+    padding: 8px 0;
+    border-top: 1px solid var(--line);
+
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+
+    font-size: 15px;
+    overflow-wrap: anywhere;
+}
+
+#myTextList button {
+    flex-shrink: 0;
+    padding: 6px 12px;
+    background-color: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    color: var(--accent-text);
+    font-family: inherit;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+/* 안내서 창. 글이 길어서 조금 넓게 하고, 제목 줄은 스크롤해도 위에 남김 */
+#guideDialog {
+    width: min(600px, calc(100vw - 32px));
+}
+
+#guideDialog .dialogContent {
+    padding-top: 0;
+}
+
+#guideDialog .dialogHeader {
+    position: sticky;
+    top: 0;
+    margin-bottom: 4px;
+    padding: 16px 0 12px;
+    background-color: var(--bg);
+}
+
+.guideSection h3 {
+    margin: 0 0 12px;
+    font-size: 20px;
+    font-weight: 700;
+}
+
+.guideCard {
+    margin: 0;
+    padding: 4px 20px;
+
+    background-color: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+
+    font-size: 16px;
+    line-height: 1.7;
+    word-break: keep-all;   /* 낱말 중간에서 줄이 바뀌지 않게 */
+}
+
+/* 사용법: 굵은 이름 아래에 설명 */
+.guideCard dt {
+    padding-top: 14px;
+    color: var(--accent-text);
+    font-weight: 700;
+}
+
+.guideCard dd {
+    margin: 0;
+    padding-bottom: 14px;
+}
+
+.guideCard dd:not(:last-child) {
+    border-bottom: 1px solid var(--panel);
+}
+
+/* 연습 방법: 굵은 한 줄 아래에 설명 */
+.guideCard .guideTip strong {
+    display: block;
+}
+
+.guideTip + .guideTip {
+    padding-top: 14px;
+}
+
+/* ==================== 11. 포커스 표시 ==================== */
+#modeTitle:focus-visible,
+#textSelect:focus-visible,
+#typingInput:focus-visible,
+#listButton:focus-visible,
+#listMenu button:focus-visible,
+.closeButton:focus-visible,
+.modeButton:focus-visible,
+#startButton:focus-visible,
+#backButton:focus-visible,
+#keyboardToggle:focus-visible,
+.importStep :focus-visible,
+#myTextList button:focus-visible,
+.resultButtons button:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+}
+
+/* ==================== 12. 좁은·낮은 화면 ==================== */
+@media (max-width: 1100px) {
+    #keys {
+        gap: 10px;
+    }
+
+    body:not([data-mode="sentences"]) #key0,
+    body:not([data-mode="sentences"]) #key1,
+    body:not([data-mode="sentences"]) #key3,
+    body:not([data-mode="sentences"]) #key4 {
+        width: 72px;
+        min-width: 72px;
+        height: 84px;
+        font-size: 30px;
+    }
+
+    body:not([data-mode="sentences"]) #key2 {
+        width: 100px;
+        min-width: 100px;
+        height: 116px;
+        font-size: 48px;
+    }
+
+    body[data-mode="words"] #key0,
+    body[data-mode="words"] #key1,
+    body[data-mode="words"] #key2,
+    body[data-mode="words"] #key3,
+    body[data-mode="words"] #key4 {
+        width: auto;
+        padding: 0 10px;
+        font-size: 22px;
+    }
+
+    body[data-mode="words"] #key2 {
+        font-size: 30px;
+    }
+
+    body[data-mode="sentences"] {
+        --sentence-width: calc(100vw - 290px - 52px);
+    }
+}
+
+/* 꾸밈 그림을 빼서 결과 창 버튼까지 스크롤 없이 보이게 */
+@media (max-height: 760px) {
+    .resultArt {
+        display: none;
+    }
+}
+
+/* 긴글 안내 글('시작!')을 빼서 키보드까지 한 화면에 들어가게 */
+@media (max-height: 660px) {
+    body[data-mode="sentences"] #message {
+        display: none;
+    }
+}
+
+/* 움직임을 줄이도록 설정한 사용자 */
+@media (prefers-reduced-motion: reduce) {
+    #keyboardDock,
+    #listPanel {
+        transition: none;
+    }
+}
